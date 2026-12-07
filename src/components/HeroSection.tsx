@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import { DESIGNER_PROFILE } from '../data/works';
 import { EditorialParens, HeroContinuousThread } from './Squiggles';
 
-interface HeroSectionProps {
-  onOpenAddWork: () => void;
-}
-
-export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenAddWork }) => {
+export const HeroSection: React.FC = () => {
   const [portraitNoteOpen, setPortraitNoteOpen] = useState(false);
 
   const scrollToWork = () => {
@@ -58,10 +54,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenAddWork }) => {
                     className="animate-modal-enter absolute top-full right-0 z-30 mt-3 w-[220px] rounded-[20px] border-[1.5px] border-dusty-sky bg-white p-3.5 text-left font-ui text-[12px] leading-[1.4] text-charcoal shadow-[4px_-4px_0px_0px_#81aed9] [text-shadow:none]"
                   >
                     <strong className="block text-black">Pawankumar Prajapati</strong>
-                    2 years shaping brand identities, packaging &amp; print.{' '}
-                    <span className="coral-inline-link" onClick={onOpenAddWork}>
-                      + add work
-                    </span>
+                    2 years shaping brand identities, packaging &amp; print.
                   </span>
                 )}
               </span>
@@ -121,17 +114,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenAddWork }) => {
         >
           SEE PORTFOLIO
         </button>
-
-        <p className="bg-warm-paper/85 px-3 py-1 rounded-[3000px] font-ui text-[13px] text-charcoal">
-          Showing dummy placeholder works until live uploads —{' '}
-          <button
-            type="button"
-            onClick={onOpenAddWork}
-            className="coral-inline-link bg-transparent p-0 font-ui text-[13px]"
-          >
-            + add Pawankumar’s work
-          </button>
-        </p>
       </div>
     </section>
   );

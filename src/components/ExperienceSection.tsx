@@ -2,10 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useInView } from '../hooks/useInView';
 import { BlueSectionWhiteThread, EditorialParens } from './Squiggles';
 
-interface ExperienceSectionProps {
-  onOpenAddWork: () => void;
-}
-
 const CRAFT_PILLARS = [
   {
     id: 'clarity',
@@ -27,9 +23,7 @@ const CRAFT_PILLARS = [
   },
 ];
 
-export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
-  onOpenAddWork,
-}) => {
+export const ExperienceSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const { ref: contentRef, isVisible } = useInView<HTMLDivElement>({ threshold: 0.12 });
   const [activePillar, setActivePillar] = useState<string>('clarity');
@@ -128,14 +122,6 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
               <p className="m-0">2 years of graphic design experience</p>
               <p className="m-0">turning concepts into brands, packaging &amp; print.</p>
             </EditorialParens>
-
-            <button
-              type="button"
-              onClick={onOpenAddWork}
-              className="coral-inline-link bg-transparent p-0 font-ui text-[13px]"
-            >
-              + add recent project
-            </button>
           </div>
         </div>
       </div>

@@ -1,11 +1,7 @@
 import React from 'react';
 import { DESIGNER_PROFILE } from '../data/works';
 
-interface FooterProps {
-  onOpenAddWork: () => void;
-}
-
-export const Footer: React.FC<FooterProps> = ({ onOpenAddWork }) => {
+export const Footer: React.FC = () => {
   return (
     <footer className="mx-auto max-w-[1180px] px-6 pt-6 pb-14 sm:px-10">
       <div className="flex flex-col justify-between gap-6 border-t border-black/15 pt-8 sm:flex-row sm:items-center">
@@ -29,13 +25,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAddWork }) => {
           <a href="#principles" className="coral-inline-link">
             principles
           </a>
-          <button
-            type="button"
-            onClick={onOpenAddWork}
-            className="coral-inline-link bg-transparent p-0 font-ui text-[14px]"
-          >
-            + add work
-          </button>
           <a href="#contact" className="coral-inline-link">
             contact
           </a>

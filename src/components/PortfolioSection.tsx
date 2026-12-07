@@ -3,27 +3,16 @@ import { DESIGNER_PROFILE } from '../data/works';
 import { useInView } from '../hooks/useInView';
 import { WORK_CATEGORIES, type PortfolioWork, type WorkCategory } from '../types/work';
 import { WorkCard } from './WorkCard';
-import { AddWorkSlotCard } from './AddWorkSlotCard';
 import { EditorialParens, GalleryContinuousThread } from './Squiggles';
 
 interface PortfolioSectionProps {
   works: PortfolioWork[];
-  hasCustomEdits: boolean;
   onSelectWork: (work: PortfolioWork) => void;
-  onEditWork: (work: PortfolioWork) => void;
-  onOpenAddWork: (prefillImageUrl?: string) => void;
-  onExportJson: () => void;
-  onResetDefaults: () => void;
 }
 
 export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
   works,
-  hasCustomEdits,
   onSelectWork,
-  onEditWork,
-  onOpenAddWork,
-  onExportJson,
-  onResetDefaults,
 }) => {
   const [activeCategory, setActiveCategory] = useState<'All' | WorkCategory>('All');
   const { ref: headerRef, isVisible: headerVisible } = useInView<HTMLDivElement>();
@@ -43,8 +32,6 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
     }
     return counts;
   }, [works]);
-
-  const nextSlotNumber = `${String(works.length + 1).padStart(2, '0')}+`;
 
   const getLayoutMeta = (idx: number): { variant: 'large' | 'compact'; staggerClass: string } => {
     const slot = idx % 4;
@@ -89,14 +76,14 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
 
           <div className="lg:pr-8">
             <EditorialParens>
-              <p className="m-0">Gallery of dummy &amp;</p>
-              <p className="m-0">live graphic projects</p>
+              <p className="m-0">Selected branding,</p>
+              <p className="m-0">print &amp; packaging works</p>
             </EditorialParens>
           </div>
         </div>
 
-        {/* Filter Pills with Counts + Manage / Add Work Bar */}
-        <div className="mt-10 flex flex-col justify-between gap-4 border-b border-black/10 pb-6 md:flex-row md:items-center">
+        {/* Filter Pills with Counts */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-6">
           <div
             role="tablist"
             aria-label="Filter projects by graphic design discipline"
@@ -118,33 +105,6 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                 </button>
               );
             })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onOpenAddWork()}
-              className="pill-cta px-5 py-2.5 text-[12px]"
-            >
-              + ADD WORK
-            </button>
-            <button
-              type="button"
-              onClick={onExportJson}
-              className="pill-chip"
-              title="Download works JSON to paste into src/data/works.ts"
-            >
-              Export JSON
-            </button>
-            {hasCustomEdits && (
-              <button
-                type="button"
-                onClick={onResetDefaults}
-                className="coral-inline-link bg-transparent px-1 font-ui text-[13px]"
-              >
-                reset placeholders
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -174,27 +134,12 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                   indexNumber={indexNumber}
                   variant={variant}
                   onSelect={onSelectWork}
-                  onEdit={onEditWork}
                 />
               </div>
             );
           })}
 
-          {/* Open Folio Slot Card (supports click OR image drag-and-drop) */}
-          <div
-            style={{ transitionDelay: `${Math.min(filteredWorks.length * 90, 360)}ms` }}
-            className={`md:col-span-5 md:mt-10 scroll-reveal ${
-              galleryVisible ? 'scroll-reveal-visible' : ''
-            }`}
-          >
-            <AddWorkSlotCard
-              nextIndex={nextSlotNumber}
-              onAddClick={() => onOpenAddWork()}
-              onDropImage={(dataUrl) => onOpenAddWork(dataUrl)}
-            />
-          </div>
-
-          {/* Bottom-Left Overlapping Social & Quick-Add Circles */}
+          {/* Bottom-Left Overlapping Social Circles */}
           <div
             className={`md:col-span-7 md:self-end md:pb-6 scroll-reveal ${
               galleryVisible ? 'scroll-reveal-visible' : ''
@@ -202,22 +147,12 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
           >
             <div className="inline-flex flex-col items-start gap-4">
               <p className="font-ui text-[13px] leading-[1.4] text-charcoal">
-                You can add new work or see
+                See more of Pawankumar’s
                 <br />
-                Pawankumar’s other works here
+                graphic design work here
               </p>
 
               <div className="flex items-center -space-x-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenAddWork()}
-                  title="Add new graphic design work"
-                  aria-label="Add new graphic design work"
-                  className="circle-ink-btn relative z-10 h-[52px] w-[52px] font-ui text-[22px] font-normal hover:z-20"
-                >
-                  +
-                </button>
-
                 <a
                   href={DESIGNER_PROFILE.socials[1].url}
                   target="_blank"
@@ -250,7 +185,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
 
         {filteredWorks.length === 0 && (
           <p className="mt-8 font-ui text-[14px] text-charcoal">
-            (No works in “{activeCategory}” yet — click the open slot card or + button to add one!)
+            (No works in “{activeCategory}” yet.)
           </p>
         )}
       </div>

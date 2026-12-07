@@ -10,6 +10,8 @@ interface AddWorkModalProps {
   onClose: () => void;
   onSave: (work: PortfolioWork, isEdit: boolean) => void;
   onExportJson: () => void;
+  onUploadImageFile?: (file: File) => Promise<{ imageUrl: string; message?: string }>;
+  existingWorksImages?: Array<{ filename: string; imageUrl: string }>;
 }
 
 const FALLBACK_IMAGE = '/images/work-01-kaveri.jpg';
@@ -22,6 +24,8 @@ export const AddWorkModal: React.FC<AddWorkModalProps> = ({
   onClose,
   onSave,
   onExportJson,
+  onUploadImageFile,
+  existingWorksImages = [],
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState('');
@@ -39,6 +43,7 @@ export const AddWorkModal: React.FC<AddWorkModalProps> = ({
   const [awardLabel, setAwardLabel] = useState('Featured Work');
   const [keepColorInPreview, setKeepColorInPreview] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [showCodeHelper, setShowCodeHelper] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -92,12 +97,27 @@ export const AddWorkModal: React.FC<AddWorkModalProps> = ({
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadingImage(true);
     try {
-      const dataUrl = await compressImageFile(file);
-      setImageUrl(dataUrl);
-      setUploadStatus(`Loaded "${file.name}" for circular preview & case study.`);
-    } catch {
-      setUploadStatus('Could not load that image. Please try a JPG, PNG, WebP, or SVG.');
+      if (onUploadImageFile) {
+        const uploaded = await onUploadImageFile(file);
+        setImageUrl(uploaded.imageUrl);
+        setUploadStatus(
+          uploaded.message || `Saved "${file.name}" inside public/works/ (${uploaded.imageUrl}).`
+        );
+      } else {
+        const dataUrl = await compressImageFile(file);
+        setImageUrl(dataUrl);
+        setUploadStatus(`Loaded "${file.name}" for circular preview & case study.`);
+      }
+    } catch (err) {
+      setUploadStatus(
+        err instanceof Error
+          ? err.message
+          : 'Could not load that image. Please try a JPG, PNG, WebP, or SVG.'
+      );
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -222,10 +242,15 @@ export const AddWorkModal: React.FC<AddWorkModalProps> = ({
                 />
                 <button
                   type="button"
+                  disabled={uploadingImage}
                   onClick={() => fileRef.current?.click()}
-                  className="pill-chip pill-chip-active"
+                  className="pill-chip pill-chip-active disabled:opacity-60"
                 >
-                  Upload Image File
+                  {uploadingImage
+                    ? 'Uploading to public/works...'
+                    : onUploadImageFile
+                    ? 'Upload to public/works'
+                    : 'Upload Image File'}
                 </button>
                 <span className="font-ui text-[12px] text-charcoal">
                   or paste an image path / URL below
@@ -236,9 +261,34 @@ export const AddWorkModal: React.FC<AddWorkModalProps> = ({
                 type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="/images/my-poster.jpg or https://..."
+                placeholder="/works/my-poster.jpg or https://..."
                 className="sketch-input py-2.5 text-[14px]"
               />
+
+              {existingWorksImages.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="font-ui text-[11px] uppercase tracking-[0.06em] text-charcoal/75">
+                    Pick from public/works/
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {existingWorksImages.map((img) => (
+                      <button
+                        key={img.imageUrl}
+                        type="button"
+                        onClick={() => {
+                          setImageUrl(img.imageUrl);
+                          setUploadStatus(`Selected ${img.imageUrl}`);
+                        }}
+                        className={`pill-chip px-3 py-1 text-[11px] ${
+                          imageUrl === img.imageUrl ? 'pill-chip-active' : ''
+                        }`}
+                      >
+                        {img.filename}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {uploadStatus && (
                 <p className="font-ui text-[12px] text-charcoal">{uploadStatus}</p>

@@ -3,13 +3,7 @@ import { DESIGNER_PROFILE } from '../data/works';
 import { useInView } from '../hooks/useInView';
 import { EditorialParens } from './Squiggles';
 
-interface PrinciplesSectionProps {
-  onOpenAddWork: () => void;
-}
-
-export const PrinciplesSection: React.FC<PrinciplesSectionProps> = ({
-  onOpenAddWork,
-}) => {
+export const PrinciplesSection: React.FC = () => {
   const { ref: sectionRef, isVisible } = useInView<HTMLElement>({ threshold: 0.08 });
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
@@ -227,15 +221,6 @@ export const PrinciplesSection: React.FC<PrinciplesSectionProps> = ({
                 {tool}
               </span>
             ))}
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={onOpenAddWork}
-              className="coral-inline-link bg-transparent p-0 font-ui text-[13px]"
-            >
-              add a recent project to showcase these 2 years →
-            </button>
           </div>
         </div>
       </div>

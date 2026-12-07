@@ -1,12 +1,7 @@
-import { useEffect, useState } from 'react';
-import { DUMMY_WORKS } from './data/works';
+import { useCallback, useEffect, useState } from 'react';
 import type { PortfolioWork } from './types/work';
-import {
-  formatWorksAsJsonDownload,
-  loadStoredWorks,
-  resetStoredWorks,
-  saveStoredWorks,
-} from './utils/workStorage';
+import { fetchWorksFromServer } from './utils/adminApi';
+import { loadStoredWorks, saveStoredWorks } from './utils/workStorage';
 import { NavigationOverlay } from './components/NavigationOverlay';
 import { SectionProgressRail } from './components/SectionProgressRail';
 import { HeroSection } from './components/HeroSection';
@@ -16,18 +11,49 @@ import { PrinciplesSection } from './components/PrinciplesSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { WorkDetailModal } from './components/WorkDetailModal';
-import { AddWorkModal } from './components/AddWorkModal';
+import { AdminPage } from './components/AdminPage';
+
+function normalizePath(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, '');
+  return trimmed || '/';
+}
 
 export function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    normalizePath(window.location.pathname)
+  );
   const [works, setWorks] = useState<PortfolioWork[]>(() => loadStoredWorks());
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedWork, setSelectedWork] = useState<PortfolioWork | null>(null);
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [editingWork, setEditingWork] = useState<PortfolioWork | null>(null);
-  const [prefillImageUrl, setPrefillImageUrl] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const hasCustomEdits = JSON.stringify(works) !== JSON.stringify(DUMMY_WORKS);
+  const isAdminRoute = currentPath === '/admin-pawan';
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(normalizePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const serverWorks = await fetchWorksFromServer();
+        if (active && Array.isArray(serverWorks) && serverWorks.length > 0) {
+          setWorks(serverWorks);
+          saveStoredWorks(serverWorks);
+        }
+      } catch {
+        // Fallback to localStorage / DUMMY_WORKS when running statically without local API
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -35,51 +61,21 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
-  const showToast = (msg: string) => setToastMessage(msg);
+  const showToast = useCallback((msg: string) => setToastMessage(msg), []);
 
-  const handleOpenAddNew = (droppedImageUrl?: string) => {
-    setEditingWork(null);
-    setPrefillImageUrl(typeof droppedImageUrl === 'string' ? droppedImageUrl : '');
-    setAddModalOpen(true);
-  };
-
-  const handleOpenEdit = (work: PortfolioWork) => {
-    setEditingWork(work);
-    setPrefillImageUrl('');
-    setAddModalOpen(true);
-  };
-
-  const handleSaveWork = (saved: PortfolioWork, isEdit: boolean) => {
-    const nextWorks = isEdit
-      ? works.map((item) => (item.id === saved.id ? saved : item))
-      : [...works, saved];
-
-    setWorks(nextWorks);
-    const ok = saveStoredWorks(nextWorks);
-    showToast(
-      ok
-        ? isEdit
-          ? `Updated "${saved.title}" in the portfolio.`
-          : `Added "${saved.title}" to the portfolio.`
-        : 'Saved for this session (browser storage quota full).'
-    );
-  };
-
-  const handleDeleteWork = (workId: string) => {
-    const target = works.find((w) => w.id === workId);
-    const nextWorks = works.filter((w) => w.id !== workId);
+  const handleWorksFromAdmin = useCallback((nextWorks: PortfolioWork[]) => {
     setWorks(nextWorks);
     saveStoredWorks(nextWorks);
-    if (target) {
-      showToast(`Removed "${target.title}".`);
-    }
-  };
+  }, []);
 
-  const handleResetDefaults = () => {
-    const restored = resetStoredWorks();
-    setWorks(restored);
-    showToast('Restored initial placeholder works.');
-  };
+  const navigateToPath = useCallback((path: string) => {
+    const normalized = normalizePath(path);
+    if (normalizePath(window.location.pathname) !== normalized) {
+      window.history.pushState({}, '', normalized);
+    }
+    setCurrentPath(normalized);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const selectedIndexNumber = selectedWork
     ? String(works.findIndex((w) => w.id === selectedWork.id) + 1).padStart(2, '0')
@@ -89,59 +85,50 @@ export function App() {
     /* Equal-gap Dusty-Sky Outer Frame across all viewports (top, bottom, left, right match) */
     <div className="min-h-screen bg-dusty-sky p-2 sm:p-3.5 md:p-4 text-black">
       <div className="relative w-full overflow-hidden rounded-[22px] bg-warm-paper sm:rounded-[30px]">
-        <NavigationOverlay
-          isOpen={menuOpen}
-          onToggle={() => setMenuOpen((prev) => !prev)}
-          onClose={() => setMenuOpen(false)}
-          onOpenAddWork={() => handleOpenAddNew()}
-        />
-
-        <SectionProgressRail />
-
-        <main>
-          <HeroSection onOpenAddWork={() => handleOpenAddNew()} />
-
-          <PortfolioSection
+        {isAdminRoute ? (
+          <AdminPage
             works={works}
-            hasCustomEdits={hasCustomEdits}
-            onSelectWork={setSelectedWork}
-            onEditWork={handleOpenEdit}
-            onOpenAddWork={handleOpenAddNew}
-            onExportJson={() => formatWorksAsJsonDownload(works)}
-            onResetDefaults={handleResetDefaults}
+            onWorksChange={handleWorksFromAdmin}
+            onNavigateHome={() => navigateToPath('/')}
+            onToast={showToast}
           />
+        ) : (
+          <>
+            <NavigationOverlay
+              isOpen={menuOpen}
+              onToggle={() => setMenuOpen((prev) => !prev)}
+              onClose={() => setMenuOpen(false)}
+            />
 
-          <ExperienceSection onOpenAddWork={() => handleOpenAddNew()} />
+            <SectionProgressRail />
 
-          <PrinciplesSection onOpenAddWork={() => handleOpenAddNew()} />
+            <main>
+              <HeroSection />
 
-          <ContactSection />
-        </main>
+              <PortfolioSection
+                works={works}
+                onSelectWork={setSelectedWork}
+              />
 
-        <Footer onOpenAddWork={() => handleOpenAddNew()} />
+              <ExperienceSection />
+
+              <PrinciplesSection />
+
+              <ContactSection />
+            </main>
+
+            <Footer />
+          </>
+        )}
       </div>
 
-      <WorkDetailModal
-        work={selectedWork}
-        indexNumber={selectedIndexNumber}
-        onClose={() => setSelectedWork(null)}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeleteWork}
-      />
-
-      <AddWorkModal
-        isOpen={addModalOpen}
-        editingWork={editingWork}
-        prefillImageUrl={prefillImageUrl}
-        allWorks={works}
-        onClose={() => {
-          setAddModalOpen(false);
-          setEditingWork(null);
-          setPrefillImageUrl('');
-        }}
-        onSave={handleSaveWork}
-        onExportJson={() => formatWorksAsJsonDownload(works)}
-      />
+      {!isAdminRoute && (
+        <WorkDetailModal
+          work={selectedWork}
+          indexNumber={selectedIndexNumber}
+          onClose={() => setSelectedWork(null)}
+        />
+      )}
 
       {toastMessage && (
         <div

@@ -1,28 +1,43 @@
 import React, { useState } from 'react';
 import { DESIGNER_PROFILE } from '../data/works';
 import { useInView } from '../hooks/useInView';
+import { CONTACT_SCOPES } from '../types/contact';
+import { submitContactForm } from '../utils/adminApi';
 import { EditorialParens, FooterSignOffSquiggle } from './Squiggles';
-
-const SCOPES = [
-  'Brand Identity',
-  'Packaging Design',
-  'Editorial / Print',
-  'Poster & Campaign',
-  'Full-Time / Studio Role',
-];
 
 export const ContactSection: React.FC = () => {
   const { ref: sectionRef, isVisible } = useInView<HTMLElement>({ threshold: 0.08 });
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [selectedScope, setSelectedScope] = useState('Brand Identity');
+  const [selectedScope, setSelectedScope] = useState(CONTACT_SCOPES[0]);
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) return;
-    setSubmitted(true);
+    if (!name.trim() || !email.trim() || !message.trim() || submitting) return;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await submitContactForm({
+        name: name.trim(),
+        email: email.trim(),
+        scope: selectedScope,
+        message: message.trim(),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save your inquiry right now. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -136,7 +151,7 @@ export const ContactSection: React.FC = () => {
                     Project Focus
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {SCOPES.map((scope) => (
+                    {CONTACT_SCOPES.map((scope) => (
                       <button
                         key={scope}
                         type="button"
@@ -198,12 +213,19 @@ export const ContactSection: React.FC = () => {
                   />
                 </div>
 
+                {submitError && (
+                  <p role="alert" className="font-ui text-[13px] text-coral-link">
+                    {submitError}
+                  </p>
+                )}
+
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="pill-cta w-full px-10 py-6 sm:py-8"
+                    disabled={submitting}
+                    className="pill-cta w-full px-10 py-6 sm:py-8 disabled:opacity-60"
                   >
-                    SEND INQUIRY
+                    {submitting ? 'SAVING INQUIRY...' : 'SEND INQUIRY'}
                   </button>
                 </div>
               </form>

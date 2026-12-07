@@ -5,16 +5,12 @@ interface WorkDetailModalProps {
   work: PortfolioWork | null;
   indexNumber: string;
   onClose: () => void;
-  onEdit: (work: PortfolioWork) => void;
-  onDelete: (workId: string) => void;
 }
 
 export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({
   work,
   indexNumber,
   onClose,
-  onEdit,
-  onDelete,
 }) => {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -48,7 +44,7 @@ export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({
               ({work.category} · {work.year})
             </span>
             <span className="rounded-[3000px] border-[1.5px] border-dusty-sky bg-warm-paper px-3 py-1 font-ui text-[12px] text-charcoal">
-              {work.isPlaceholder ? 'Placeholder Work' : 'Live Portfolio Entry'}
+              {work.role}
             </span>
           </div>
 
@@ -133,31 +129,6 @@ export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({
             </div>
           </div>
         )}
-
-        {/* Replace / Edit / Remove Controls */}
-        <div className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-dusty-sky/60 pt-6">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onEdit(work);
-            }}
-            className="pill-cta px-7 py-3.5 text-[13px]"
-          >
-            {work.isPlaceholder ? 'REPLACE WITH REAL WORK' : 'EDIT PROJECT'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onDelete(work.id);
-              onClose();
-            }}
-            className="coral-inline-link bg-transparent p-1 font-ui text-[14px]"
-          >
-            remove from folio
-          </button>
-        </div>
       </div>
     </div>
   );

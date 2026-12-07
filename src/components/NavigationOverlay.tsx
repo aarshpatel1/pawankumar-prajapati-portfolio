@@ -6,14 +6,12 @@ interface NavigationOverlayProps {
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
-  onOpenAddWork: () => void;
 }
 
 export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
   isOpen,
   onToggle,
   onClose,
-  onOpenAddWork,
 }) => {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -113,20 +111,6 @@ export const NavigationOverlay: React.FC<NavigationOverlayProps> = ({
                   className="font-editorial cursor-pointer text-left text-[40px] leading-none text-black transition-opacity hover:opacity-70 md:text-[64px]"
                 >
                   Say <em>hello</em>
-                </button>
-              </li>
-
-              <li className="group flex items-baseline gap-5 pt-2">
-                <span className="font-editorial text-[22px] text-coral-link">+</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenAddWork();
-                  }}
-                  className="font-editorial cursor-pointer text-left text-[34px] leading-none text-black transition-opacity hover:opacity-70 md:text-[52px]"
-                >
-                  Add <em>new work</em> to folio
                 </button>
               </li>
             </ul>

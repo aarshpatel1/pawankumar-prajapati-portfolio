@@ -7,7 +7,6 @@ interface WorkCardProps {
   variant: 'large' | 'compact';
   staggerClass?: string;
   onSelect: (work: PortfolioWork) => void;
-  onEdit: (work: PortfolioWork) => void;
 }
 
 export const WorkCard: React.FC<WorkCardProps> = ({
@@ -16,7 +15,6 @@ export const WorkCard: React.FC<WorkCardProps> = ({
   variant,
   staggerClass = '',
   onSelect,
-  onEdit,
 }) => {
   const isLarge = variant === 'large';
 
@@ -93,21 +91,11 @@ export const WorkCard: React.FC<WorkCardProps> = ({
           {work.summary}
         </p>
 
-        {/* Subtle Placeholder Badge + Inline Coral Edit Action */}
-        <div className="mt-5 flex items-center justify-center gap-4 text-[12px] font-ui">
+        {/* Category & Year Meta */}
+        <div className="mt-5 flex items-center justify-center text-[12px] font-ui">
           <span className="text-charcoal/70">
-            {work.category} · {work.isPlaceholder ? 'Placeholder' : work.year}
+            {work.category} · {work.year}
           </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(work);
-            }}
-            className="coral-inline-link bg-transparent p-0 font-ui text-[12px]"
-          >
-            {work.isPlaceholder ? 'replace' : 'edit'}
-          </button>
         </div>
       </div>
     </article>
