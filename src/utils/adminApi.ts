@@ -15,12 +15,12 @@ export async function checkAdminSession(): Promise<boolean> {
   return Boolean(data.authenticated);
 }
 
-export async function loginAdminWithPin(pin: string): Promise<void> {
+export async function loginAdminWithPassword(password: string): Promise<void> {
   const res = await fetch('/api/admin/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify({ pin }),
+    body: JSON.stringify({ password }),
   });
   await parseJsonResponse<{ ok: boolean }>(res);
 }

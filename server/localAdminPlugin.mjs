@@ -31,10 +31,22 @@ const sessionStore =
   globalThis.__pawanAdminSessions ??
   (globalThis.__pawanAdminSessions = { tokens: new Map() });
 
-function getConfiguredPin(rootDir) {
-  const envPin = process.env.ADMIN_PIN?.trim();
-  if (envPin && /^\d{6}$/.test(envPin)) {
-    return envPin;
+function parseEnvValue(rawValue) {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return '';
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2)
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+function getConfiguredPassword(rootDir) {
+  const envPassword = process.env.ADMIN_PASSWORD;
+  if (typeof envPassword === 'string' && envPassword.length > 0) {
+    return envPassword;
   }
 
   for (const envFile of ['.env.local', '.env']) {
@@ -45,9 +57,10 @@ function getConfiguredPin(rootDir) {
       for (const rawLine of content.split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line || line.startsWith('#')) continue;
-        const match = /^ADMIN_PIN\s*=\s*["']?(\d{6})["']?\s*$/.exec(line);
+        const match = /^(?:export\s+)?ADMIN_PASSWORD\s*=\s*(.+)$/.exec(line);
         if (match?.[1]) {
-          return match[1];
+          const parsed = parseEnvValue(match[1]);
+          if (parsed) return parsed;
         }
       }
     } catch {
@@ -55,7 +68,7 @@ function getConfiguredPin(rootDir) {
     }
   }
 
-  return '123456';
+  return null;
 }
 
 function timingSafeMatch(a, b) {
@@ -236,14 +249,20 @@ function attachMiddleware(middlewares, rootDir) {
 
       if (pathname === '/api/admin/login' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        const pin = typeof body.pin === 'string' ? body.pin.trim() : '';
-        if (!/^\d{6}$/.test(pin)) {
-          sendJson(res, 400, { error: 'Please enter a valid 6-digit password.' });
+        const password = typeof body.password === 'string' ? body.password : '';
+        if (!password.trim()) {
+          sendJson(res, 400, { error: 'Please enter the admin password.' });
           return;
         }
-        const expected = getConfiguredPin(rootDir);
-        if (!timingSafeMatch(pin, expected)) {
-          sendJson(res, 401, { error: 'Incorrect 6-digit password. Please try again.' });
+        const expected = getConfiguredPassword(rootDir);
+        if (!expected) {
+          sendJson(res, 503, {
+            error: 'Admin password is not configured. Set ADMIN_PASSWORD in .env.',
+          });
+          return;
+        }
+        if (!timingSafeMatch(password, expected)) {
+          sendJson(res, 401, { error: 'Incorrect password. Please try again.' });
           return;
         }
         createSessionCookie(res);

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { loginAdminWithPin } from '../utils/adminApi';
+import { loginAdminWithPassword } from '../utils/adminApi';
 import { EditorialParens, HeroUnderlineCurve } from './Squiggles';
 
 interface AdminPinGateProps {
@@ -7,135 +7,45 @@ interface AdminPinGateProps {
   onNavigateHome: () => void;
 }
 
-const PIN_LENGTH = 6;
-
 export const AdminPinGate: React.FC<AdminPinGateProps> = ({
   onAuthenticated,
   onNavigateHome,
 }) => {
-  const [digits, setDigits] = useState<string[]>(Array(PIN_LENGTH).fill(''));
-  const [showDigits, setShowDigits] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const pinValue = digits.join('');
-  const isComplete = pinValue.length === PIN_LENGTH && /^\d{6}$/.test(pinValue);
+  const canSubmit = password.trim().length > 0 && !submitting;
 
-  const submitPin = async (code: string) => {
-    if (!/^\d{6}$/.test(code) || submitting) return;
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    if (!password.trim()) {
+      setError('Please enter the admin password.');
+      inputRef.current?.focus();
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     try {
-      await loginAdminWithPin(code);
+      await loginAdminWithPassword(password);
       onAuthenticated();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Incorrect 6-digit password. Please try again.'
+          : 'Incorrect password. Please try again.'
       );
-      setDigits(Array(PIN_LENGTH).fill(''));
+      setPassword('');
       window.setTimeout(() => {
-        inputRefs.current[0]?.focus();
+        inputRef.current?.focus();
       }, 20);
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleDigitChange = (index: number, raw: string) => {
-    setError(null);
-    const cleaned = raw.replace(/\D/g, '');
-    if (!cleaned) {
-      setDigits((prev) => {
-        const next = [...prev];
-        next[index] = '';
-        return next;
-      });
-      return;
-    }
-
-    if (cleaned.length > 1) {
-      const nextDigits = Array(PIN_LENGTH).fill('');
-      for (let i = 0; i < PIN_LENGTH; i++) {
-        nextDigits[i] = cleaned[i] || '';
-      }
-      setDigits(nextDigits);
-      const focusIdx = Math.min(cleaned.length, PIN_LENGTH - 1);
-      inputRefs.current[focusIdx]?.focus();
-      if (cleaned.length >= PIN_LENGTH) {
-        void submitPin(cleaned.slice(0, PIN_LENGTH));
-      }
-      return;
-    }
-
-    const nextDigits = [...digits];
-    nextDigits[index] = cleaned;
-    setDigits(nextDigits);
-
-    if (index < PIN_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace') {
-      if (digits[index]) {
-        const next = [...digits];
-        next[index] = '';
-        setDigits(next);
-      } else if (index > 0) {
-        const next = [...digits];
-        next[index - 1] = '';
-        setDigits(next);
-        inputRefs.current[index - 1]?.focus();
-      }
-      e.preventDefault();
-      return;
-    }
-
-    if (e.key === 'ArrowLeft' && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-      e.preventDefault();
-      return;
-    }
-
-    if (e.key === 'ArrowRight' && index < PIN_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-      e.preventDefault();
-      return;
-    }
-
-    if (e.key === 'Enter' && isComplete) {
-      void submitPin(pinValue);
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, PIN_LENGTH);
-    if (!pasted) return;
-    e.preventDefault();
-    const nextDigits = Array(PIN_LENGTH).fill('');
-    for (let i = 0; i < PIN_LENGTH; i++) {
-      nextDigits[i] = pasted[i] || '';
-    }
-    setDigits(nextDigits);
-    setError(null);
-    const focusIdx = Math.min(pasted.length, PIN_LENGTH - 1);
-    inputRefs.current[focusIdx]?.focus();
-    if (pasted.length === PIN_LENGTH) {
-      void submitPin(pasted);
-    }
-  };
-
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isComplete) {
-      setError('Please enter all 6 digits.');
-      return;
-    }
-    void submitPin(pinValue);
   };
 
   return (
@@ -160,7 +70,7 @@ export const AdminPinGate: React.FC<AdminPinGateProps> = ({
             <div>
               <p className="font-ui text-[13px] text-charcoal">(Protected Folio Room)</p>
               <h1 className="font-editorial mt-1 text-[38px] leading-[1.04] text-black sm:text-[48px]">
-                Enter 6-digit <em>passcode</em>
+                Enter studio <em>password</em>
               </h1>
             </div>
 
@@ -180,42 +90,32 @@ export const AdminPinGate: React.FC<AdminPinGateProps> = ({
           <form onSubmit={handleFormSubmit} className="mt-7 space-y-6">
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <span className="font-ui text-[13px] text-charcoal">6-Digit Passcode</span>
+                <label htmlFor="admin-password-input" className="font-ui text-[13px] text-charcoal">
+                  Admin Password
+                </label>
                 <button
                   type="button"
-                  onClick={() => setShowDigits((prev) => !prev)}
+                  onClick={() => setShowPassword((prev) => !prev)}
                   className="coral-inline-link bg-transparent p-0 font-ui text-[12px]"
                 >
-                  {showDigits ? 'hide digits' : 'show digits'}
+                  {showPassword ? 'hide password' : 'show password'}
                 </button>
               </div>
 
-              <div className="grid grid-cols-6 gap-2.5 sm:gap-3.5">
-                {digits.map((digit, index) => (
-                  <input
-                    key={index}
-                    ref={(el) => {
-                      inputRefs.current[index] = el;
-                    }}
-                    type={showDigits ? 'text' : 'password'}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    autoFocus={index === 0}
-                    aria-label={`Passcode digit ${index + 1}`}
-                    value={digit}
-                    onChange={(e) => handleDigitChange(index, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(index, e)}
-                    onPaste={handlePaste}
-                    className={`h-[56px] w-full rounded-[20px] border-[1.5px] bg-white text-center font-editorial text-[26px] text-black outline-none transition-all sm:h-[64px] sm:text-[30px] ${
-                      digit
-                        ? 'border-black shadow-[3px_-3px_0px_0px_#81aed9]'
-                        : 'border-dusty-sky focus:border-cobalt-wash focus:shadow-[3px_-3px_0px_0px_#81aed9]'
-                    }`}
-                  />
-                ))}
-              </div>
+              <input
+                id="admin-password-input"
+                ref={inputRef}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                autoFocus
+                placeholder="Enter admin password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(null);
+                }}
+                className="sketch-input"
+              />
             </div>
 
             {error && (
@@ -231,9 +131,9 @@ export const AdminPinGate: React.FC<AdminPinGateProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setDigits(Array(PIN_LENGTH).fill(''));
+                  setPassword('');
                   setError(null);
-                  inputRefs.current[0]?.focus();
+                  inputRef.current?.focus();
                 }}
                 className="pill-chip"
               >
@@ -242,7 +142,7 @@ export const AdminPinGate: React.FC<AdminPinGateProps> = ({
 
               <button
                 type="submit"
-                disabled={submitting || !isComplete}
+                disabled={!canSubmit}
                 className="pill-cta flex-1 px-8 py-4 text-[13px] disabled:cursor-not-allowed disabled:opacity-55"
               >
                 {submitting ? 'VERIFYING...' : 'UNLOCK ADMIN STUDIO'}
